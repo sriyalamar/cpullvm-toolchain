@@ -47,6 +47,13 @@ env:
   EXTRA_CMAKE_ARGS: ${{ format('{0}', inputs.enable_assertions) == 'false' && '-DLLVM_ENABLE_ASSERTIONS=OFF' || '-DLLVM_ENABLE_ASSERTIONS=ON' }}
 
 jobs:
+  hello-world:
+    if: github.event_name == 'workflow_dispatch'
+    name: Hello world
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Hello world from nightly.yml"
+
   build-and-test-Linux-x86:
     # Don't run on forks
     if: github.repository == 'sriyalamar/cpullvm-toolchain'
