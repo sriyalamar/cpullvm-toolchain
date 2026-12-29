@@ -162,8 +162,10 @@ jobs:
           HEAD_SHA: ${{ needs.validate.outputs.head_sha }}
           STATUS_COMMENT_ID: ${{ needs.validate.outputs.status_comment_id }}
           PR_NUMBER: ${{ github.event.issue.number }}
+          ROUTER_TEST_TOKEN: ${{ secrets.ROUTER_TEST_TOKEN }}
         with:
           script: |
+            const statusCommentGithub = github.getOctokit(process.env.ROUTER_TEST_TOKEN);
             const inputs = {
               ref: process.env.REF,
               pr_number: process.env.PR_NUMBER,
@@ -185,7 +187,7 @@ jobs:
                 '',
                 `> ${error.message}`,
               ].join('\n');
-              await github.rest.issues.updateComment({
+              await statusCommentGithub.rest.issues.updateComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 comment_id: Number(process.env.STATUS_COMMENT_ID),
@@ -200,7 +202,7 @@ jobs:
               `<!-- cpullvm-pr-workflow: ${process.env.COMMAND} -->`,
             ].join('\n');
 
-            await github.rest.issues.updateComment({
+            await statusCommentGithub.rest.issues.updateComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               comment_id: Number(process.env.STATUS_COMMENT_ID),
