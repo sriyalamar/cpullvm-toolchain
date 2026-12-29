@@ -58,6 +58,13 @@ env:
   EXTRA_CMAKE_ARGS: ${{ format('{0}', inputs.enable_assertions) == 'false' && '-DLLVM_ENABLE_ASSERTIONS=OFF' || '-DLLVM_ENABLE_ASSERTIONS=ON' }}
 
 jobs:
+  verify-router-source:
+    if: github.event_name == 'workflow_dispatch'
+    name: Verify router source
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "PR comment router loaded nightly.yml from test-router-pr853-qualcomm-software"
+
   build-and-test-Linux-x86:
     # Don't run on forks
     if: github.repository == 'sriyalamar/cpullvm-toolchain'
