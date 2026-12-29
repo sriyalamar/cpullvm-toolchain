@@ -164,7 +164,6 @@ jobs:
           STATUS_COMMENT_ID: ${{ needs.validate.outputs.status_comment_id }}
           PR_NUMBER: ${{ github.event.issue.number }}
         with:
-          github-token: ${{ secrets.ROUTER_TEST_TOKEN }}
           script: |
             const inputs = {
               ref: process.env.REF,
