@@ -63,7 +63,7 @@ jobs:
     name: Verify router source
     runs-on: ubuntu-24.04
     steps:
-      - run: echo "PR comment router loaded nightly.yml from test-router-pr853-qualcomm-software"
+      - run: echo "Hello world from test-router-pr853-qualcomm-software"
 
   build-and-test-Linux-x86:
     # Don't run on forks
