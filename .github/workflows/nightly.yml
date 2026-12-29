@@ -49,9 +49,9 @@ env:
 jobs:
   build-and-test-Linux-x86:
     # Don't run on forks
-    if: github.repository == 'qualcomm/cpullvm-toolchain'
+    if: github.repository == 'sriyalamar/cpullvm-toolchain'
     name: build.sh on Linux-x86_64
-    runs-on: cpullvm-ubuntu24-x86_64
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout source
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
@@ -79,7 +79,7 @@ jobs:
         run: ./qualcomm-software/scripts/test.sh
 
   build-and-test:
-    if: github.repository == 'qualcomm/cpullvm-toolchain'
+    if: github.repository == 'sriyalamar/cpullvm-toolchain'
     name: ${{ matrix.build_script }} on ${{ matrix.target_os }}
     needs: build-and-test-Linux-x86
     runs-on: ${{ matrix.runner }}
@@ -98,13 +98,13 @@ jobs:
             test_script: test_picolibc-v1812_overlay.sh
             install_script: ''
             target_os: Linux-x86_64
-            runner: cpullvm-ubuntu24-x86_64
+            runner: ubuntu-24.04
 
           - build_script: build_musl-embedded_overlay.sh
             test_script: ''
             install_script: ''
             target_os: Linux-x86_64
-            runner: cpullvm-ubuntu24-x86_64
+            runner: ubuntu-24.04
 
           - build_script: build_copy_runtimes.ps1
             test_script: test.ps1
