@@ -11,7 +11,7 @@ permissions:
 jobs:
   validate:
     if: >-
-      github.repository == 'qualcomm/cpullvm-toolchain' &&
+      github.repository == 'sriyalamar/cpullvm-toolchain' &&
       github.event.issue.pull_request != null &&
       startsWith(github.event.comment.body, '/run ')
     runs-on: ubuntu-24.04
@@ -31,6 +31,7 @@ jobs:
         env:
           COMMENT_BODY: ${{ github.event.comment.body }}
         with:
+          github-token: ${{ secrets.ROUTER_TEST_TOKEN }}
           script: |
             const comment = process.env.COMMENT_BODY.trim();
 
@@ -49,22 +50,8 @@ jobs:
               return;
             }
 
-            let authorized = false;
-            try {
-              const permission = await github.rest.repos.getCollaboratorPermissionLevel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                username: context.payload.comment.user.login,
-              });
-              const repositoryPermissions = permission.data.user?.permissions ?? {};
-              authorized = repositoryPermissions.triage ||
-                repositoryPermissions.push ||
-                repositoryPermissions.maintain ||
-                repositoryPermissions.admin;
-            } catch (error) {
-              core.info(`Unable to verify repository permission: ${error.message}`);
-            }
-            if (!authorized) {
+            // Temporary fork-only authorization for router verification.
+            if (context.payload.comment.user.login !== 'sriyalamar') {
               await reply(`@${context.payload.comment.user.login} is not authorized to run pull request workflows.`);
               core.setFailed('Comment author is not authorized to run pull request workflows.');
               return;
@@ -126,7 +113,7 @@ jobs:
               const isPending = previous.body.includes('is queued for merge commit') ||
                 previous.body.includes('is running from');
               if (
-                previous.user.type === 'Bot' &&
+                (previous.user.type === 'Bot' || previous.user.login === 'sriyalamar') &&
                 previous.body.includes(requestMarker) &&
                 isPending
               ) {
@@ -177,6 +164,7 @@ jobs:
           STATUS_COMMENT_ID: ${{ needs.validate.outputs.status_comment_id }}
           PR_NUMBER: ${{ github.event.issue.number }}
         with:
+          github-token: ${{ secrets.ROUTER_TEST_TOKEN }}
           script: |
             const inputs = {
               ref: process.env.REF,
