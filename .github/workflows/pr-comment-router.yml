@@ -154,6 +154,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - name: Dispatch workflow request
+        id: dispatch
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           COMMAND: ${{ needs.validate.outputs.command }}
@@ -162,10 +163,8 @@ jobs:
           HEAD_SHA: ${{ needs.validate.outputs.head_sha }}
           STATUS_COMMENT_ID: ${{ needs.validate.outputs.status_comment_id }}
           PR_NUMBER: ${{ github.event.issue.number }}
-          ROUTER_TEST_TOKEN: ${{ secrets.ROUTER_TEST_TOKEN }}
         with:
           script: |
-            const statusCommentGithub = github.getOctokit(process.env.ROUTER_TEST_TOKEN);
             const inputs = {
               ref: process.env.REF,
               pr_number: process.env.PR_NUMBER,
@@ -182,27 +181,36 @@ jobs:
                 inputs,
               });
             } catch (error) {
-              const body = [
-                `> \`/run ${process.env.COMMAND}\` could not be dispatched from \`${process.env.BASE_REF}\`.`,
-                '',
-                `> ${error.message}`,
-              ].join('\n');
-              await statusCommentGithub.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: Number(process.env.STATUS_COMMENT_ID),
-                body,
-              });
+              core.setOutput('error', error.message);
               core.setFailed(error.message);
-              return;
             }
 
-            const body = [
-              `> \`/run ${process.env.COMMAND}\` is running from \`${process.env.BASE_REF}\` for merge commit ${process.env.REF} (PR head ${process.env.HEAD_SHA}).`,
-              `<!-- cpullvm-pr-workflow: ${process.env.COMMAND} -->`,
-            ].join('\n');
 
-            await statusCommentGithub.rest.issues.updateComment({
+      - name: Update workflow request
+        if: always()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          COMMAND: ${{ needs.validate.outputs.command }}
+          REF: ${{ needs.validate.outputs.ref }}
+          BASE_REF: ${{ needs.validate.outputs.base_ref }}
+          HEAD_SHA: ${{ needs.validate.outputs.head_sha }}
+          STATUS_COMMENT_ID: ${{ needs.validate.outputs.status_comment_id }}
+          DISPATCH_OUTCOME: ${{ steps.dispatch.outcome }}
+          DISPATCH_ERROR: ${{ steps.dispatch.outputs.error }}
+        with:
+          github-token: ${{ secrets.ROUTER_TEST_TOKEN }}
+          script: |
+            const body = process.env.DISPATCH_OUTCOME === 'success'
+              ? [
+                  `> \`/run ${process.env.COMMAND}\` is running from \`${process.env.BASE_REF}\` for merge commit ${process.env.REF} (PR head ${process.env.HEAD_SHA}).`,
+                  `<!-- cpullvm-pr-workflow: ${process.env.COMMAND} -->`,
+                ].join('\n')
+              : [
+                  `> \`/run ${process.env.COMMAND}\` could not be dispatched from \`${process.env.BASE_REF}\`.`,
+                  '',
+                  `> ${process.env.DISPATCH_ERROR}`,
+                ].join('\n');
+            await github.rest.issues.updateComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               comment_id: Number(process.env.STATUS_COMMENT_ID),
